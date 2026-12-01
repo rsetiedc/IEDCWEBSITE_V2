@@ -153,7 +153,7 @@ export default function EventModal({ event, onClose }) {
     >
       <motion.div
         ref={dialogRef}
-        className="event-modal"
+        className={`event-modal${isMadEvent ? " event-modal--mad" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-label={event.title}

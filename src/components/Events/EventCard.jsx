@@ -89,7 +89,7 @@ export default function EventCard({ event, onReadMore }) {
 
   return (
     <motion.article
-      className="event-card"
+      className={`event-card${isMadEvent ? " event-card--mad" : ""}`}
       variants={{
         hidden: { opacity: 0, y: 26 },
         show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } },
@@ -222,7 +222,7 @@ export default function EventCard({ event, onReadMore }) {
         <AnimatePresence>
           {preview && (
             <motion.div
-              className="event-poster-preview"
+              className={`event-poster-preview${isMadEvent ? " event-poster-preview--mad" : ""}`}
               style={{
                 left: preview.left,
                 top: preview.top,
