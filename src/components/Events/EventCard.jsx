@@ -33,6 +33,10 @@ export default function EventCard({ event, onReadMore }) {
   // list, so no section is rendered.
   const contacts = event.contacts || [];
 
+  // "Mixer Mayhem" is presented as the M.A.D event in the badge.
+  const isMadEvent = event.title?.trim().toLowerCase() === "mixer mayhem";
+  const badgeLabel = isMadEvent ? "M.A.D Event" : "Event";
+
   // Full-poster hover preview (floating panel showing the complete image)
   const posterWrapRef = useRef(null);
   const [preview, setPreview] = useState(null); // { left, top, width, height } | null
@@ -96,7 +100,7 @@ export default function EventCard({ event, onReadMore }) {
 
       <div className="event-card-body">
         {/* Badge */}
-        <span className="event-badge">Event</span>
+        <span className="event-badge">{badgeLabel}</span>
 
         {/* Title (max 2 lines) */}
         <h3 className="event-title">{event.title}</h3>

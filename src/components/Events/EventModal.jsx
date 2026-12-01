@@ -127,6 +127,10 @@ export default function EventModal({ event, onClose }) {
   // Categories shown as "A • B • C" under the badge
   const categories = [event.eventType, event.category, ...event.tags].filter(Boolean);
 
+  // "Mixer Mayhem" is presented as the M.A.D event in the badge.
+  const isMadEvent = event.title?.trim().toLowerCase() === "mixer mayhem";
+  const badgeLabel = isMadEvent ? "M.A.D Event" : "Event";
+
   const details = [
     { key: "date", label: "Date", value: event.date },
     { key: "time", label: "Time", value: event.time },
@@ -198,7 +202,7 @@ export default function EventModal({ event, onClose }) {
 
           {/* Right: information */}
           <div className="event-modal-info">
-            <span className="event-badge">Event</span>
+            <span className="event-badge">{badgeLabel}</span>
             {categories.length > 0 && (
               <p className="event-modal-categories">{categories.join(" • ")}</p>
             )}
