@@ -72,13 +72,6 @@ export const teamMembers = [
     linkedin: "https://www.linkedin.com/in/utsavkumarthakur/"
   },
   {
-    name: "Sebastian Robin",
-    role: "Technology Lead",
-    image: "sebastian.jpg",
-    bio: "Leads the development, maintenance, and innovation of IEDC and IIC's digital platforms, technical infrastructure, and technology-driven initiatives.",
-    linkedin: "https://www.linkedin.com/in/sebastian-robin-040309293/"
-  },
-  {
     name: "Justin Joven Malakkaran",
     role: "Technology Co-Lead",
     image: "justin.jpeg",
