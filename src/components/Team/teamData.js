@@ -55,7 +55,6 @@ export const teams = [
     members: [
       teamMembers[10],
       teamMembers[11],
-      teamMembers[12],
     ],
   },
 
@@ -65,8 +64,8 @@ export const teams = [
     description:
       "Capturing stories, visuals, and media communications for IEDC.",
     members: [
+      teamMembers[12],
       teamMembers[13],
-      teamMembers[14],
     ],
   },
 
@@ -76,8 +75,8 @@ export const teams = [
     description:
       "Driving creativity, design thinking, and innovation across all initiatives.",
     members: [
+      teamMembers[14],
       teamMembers[15],
-      teamMembers[16],
     ],
   },
 
@@ -87,8 +86,8 @@ export const teams = [
     description:
       "Managing branding, outreach, and marketing activities for IEDC.",
     members: [
+      teamMembers[16],
       teamMembers[17],
-      teamMembers[18],
     ],
   },
 
@@ -98,8 +97,8 @@ export const teams = [
     description:
       "Building a vibrant innovation community through engagement and collaboration.",
     members: [
+      teamMembers[18],
       teamMembers[19],
-      teamMembers[20],
     ],
   },
 
@@ -109,7 +108,7 @@ export const teams = [
     description:
       "Managing budgets, finances, and organizational resources.",
     members: [
-      teamMembers[21],
+      teamMembers[20],
     ],
   },
 
@@ -119,9 +118,9 @@ export const teams = [
     description:
       "Maintaining records, reports, and documentation of IEDC activities.",
     members: [
+      teamMembers[21],
       teamMembers[22],
       teamMembers[23],
-      teamMembers[24],
     ],
   },
 
@@ -131,8 +130,8 @@ export const teams = [
     description:
       "Empowering women innovators through leadership, collaboration, and mentorship.",
     members: [
+      teamMembers[24],
       teamMembers[25],
-      teamMembers[26],
     ],
   },
 ];
