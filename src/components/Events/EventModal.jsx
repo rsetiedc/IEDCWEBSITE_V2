@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
+import { toEmbeddableFormUrl } from "../../services/googleForms.js";
 
 // If a poster request hangs (throttled/blocked network) instead of erroring,
 // fall back to the placeholder after this many seconds.
@@ -140,6 +141,21 @@ export default function EventModal({ event, onClose }) {
   ].filter((detail) => detail.value);
 
   const canRegister = event.isOpen && Boolean(event.registrationLink);
+  const embeddableFormUrl = toEmbeddableFormUrl(event.registrationLink);
+
+  // When the registration link is a Google Form we show it inline instead of
+  // sending visitors off to a separate page.
+  const [showForm, setShowForm] = useState(false);
+  // The iframe is mounted as soon as the modal opens (hidden off-screen) so the
+  // form has usually finished loading by the time "Register Now" is clicked.
+  const [formLoaded, setFormLoaded] = useState(false);
+  const embedRef = useRef(null);
+
+  useEffect(() => {
+    if (showForm) {
+      embedRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [showForm]);
 
   return (
     <motion.div
@@ -257,15 +273,31 @@ export default function EventModal({ event, onClose }) {
             {/* Bottom status */}
             <div className="event-modal-footer">
               {canRegister ? (
-                <a
-                  href={event.registrationLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="event-register-btn"
-                >
-                  <span>Register Now</span>
-                  <FiArrowUpRight aria-hidden="true" />
-                </a>
+                embeddableFormUrl ? (
+                  <button
+                    type="button"
+                    className="event-register-btn"
+                    onClick={() => setShowForm((open) => !open)}
+                    aria-expanded={showForm}
+                    aria-controls="event-registration-form"
+                  >
+                    <span>{showForm ? "Hide Registration Form" : "Register Now"}</span>
+                    <FiArrowUpRight
+                      aria-hidden="true"
+                      className={showForm ? "event-register-btn-icon open" : "event-register-btn-icon"}
+                    />
+                  </button>
+                ) : (
+                  <a
+                    href={event.registrationLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="event-register-btn"
+                  >
+                    <span>Register Now</span>
+                    <FiArrowUpRight aria-hidden="true" />
+                  </a>
+                )
               ) : (
                 <button type="button" className="event-register-btn disabled" disabled>
                   <FiLock aria-hidden="true" />
@@ -275,6 +307,40 @@ export default function EventModal({ event, onClose }) {
             </div>
           </div>
         </div>
+
+        {/* ---------- Inline Google Form ---------- */}
+        {embeddableFormUrl && canRegister && (
+          <section
+            ref={embedRef}
+            id="event-registration-form"
+            className={`event-modal-embed${showForm ? "" : " event-modal-embed--preload"}`}
+            aria-label={`${event.title} registration form`}
+            aria-hidden={!showForm}
+            inert={!showForm}
+          >
+            {!formLoaded && (
+              <p className="event-modal-embed-loading">Loading registration form…</p>
+            )}
+            <iframe
+              src={embeddableFormUrl}
+              title={`${event.title} registration form`}
+              className="event-modal-embed-frame"
+              loading="eager"
+              referrerPolicy="no-referrer"
+              onLoad={() => setFormLoaded(true)}
+            >
+              Loading…
+            </iframe>
+            <a
+              href={event.registrationLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="event-modal-embed-fallback"
+            >
+              Open the form in a new tab
+            </a>
+          </section>
+        )}
 
         {/* ---------- Event photos gallery ---------- */}
         {photos.length > 0 && (
