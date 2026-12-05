@@ -44,13 +44,6 @@ export const teamMembers = [
     linkedin: "https://www.linkedin.com/in/fathima-moonam-kandathil-850b12293/"
   },
   {
-    name: "Alan Issac George",
-    role: "Quality & Operations Co-Lead - IEDC",
-    image: "alan.jpg",
-    bio: "Supports operational planning, event logistics, and quality control to maintain seamless execution of IEDC programs.",
-    linkedin: "https://www.linkedin.com/in/alanissac/"
-  },
-  {
     name: "Aaron Thomas",
     role: "Quality & Operations Co-Lead - IIC",
     image: "aaron.jpg",
