@@ -4,6 +4,7 @@ import { FiRefreshCw } from "react-icons/fi";
 import "./Events.css";
 
 import { fetchEvents } from "../../services/eventsApi";
+import { isEventOpenNow } from "../../services/eventsMapping";
 import EventCard from "./EventCard";
 import EventModal from "./EventModal";
 
@@ -24,6 +25,11 @@ const REFRESH_INTERVAL_MS =
     ? parsedRefreshMs
     : 15_000;
 
+// How often the page re-checks the clock on its own. An event moves into
+// Closed Events the instant its start day/time arrives, so the tabs are
+// recomputed against a ticking clock — no reload or database edit needed.
+const CLOCK_TICK_MS = 10_000;
+
 export default function Events() {
   const [events, setEvents] = useState([]);
   const [status, setStatus] = useState("loading"); // loading | ready | error
@@ -31,6 +37,7 @@ export default function Events() {
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [now, setNow] = useState(() => Date.now());
   const syncingRef = useRef(false);
   const mountedRef = useRef(true);
 
@@ -41,6 +48,12 @@ export default function Events() {
     };
   }, []);
 
+  // Tick the clock so events flip from Open to Closed at their start moment.
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), CLOCK_TICK_MS);
+    return () => clearInterval(id);
+  }, []);
+
   /**
    * Store the fetched events. If the details modal is open, swap its event for
    * the freshly fetched one (when it still exists) so the modal always shows
@@ -49,6 +62,7 @@ export default function Events() {
   const applyEvents = useCallback((data, { initial = false } = {}) => {
     setEvents(data);
     setLastUpdated(new Date());
+    setNow(Date.now());
     setSelectedEvent((current) => {
       if (!current) return current;
       return data.find((event) => event.id === current.id) || null;
@@ -129,8 +143,24 @@ export default function Events() {
     setSelectedEvent(event);
   };
 
-  const openEvents = useMemo(() => events.filter((event) => event.isOpen), [events]);
-  const closedEvents = useMemo(() => events.filter((event) => !event.isOpen), [events]);
+  const openEvents = useMemo(
+    () => events.filter((event) => isEventOpenNow(event, now)),
+    [events, now]
+  );
+  const closedEvents = useMemo(
+    () => events.filter((event) => !isEventOpenNow(event, now)),
+    [events, now]
+  );
+
+  // The modal needs the same live status, so it shows "Registration Closed"
+  // for an event that has just started.
+  const selectedEventView = useMemo(
+    () =>
+      selectedEvent
+        ? { ...selectedEvent, isOpen: isEventOpenNow(selectedEvent, now) }
+        : null,
+    [selectedEvent, now]
+  );
 
   /** Allow arrow-key navigation between the filter tabs (a11y). */
   const handleTabKeyDown = (e) => {
@@ -286,10 +316,10 @@ export default function Events() {
 
       {/* ============ Section 5: Event Details Modal ============ */}
       <AnimatePresence>
-        {selectedEvent && (
+        {selectedEventView && (
           <EventModal
-            key={selectedEvent.id}
-            event={selectedEvent}
+            key={selectedEventView.id}
+            event={selectedEventView}
             onClose={() => setSelectedEvent(null)}
           />
         )}

@@ -4,6 +4,7 @@ import {
   DEFAULT_EVENTS_TABLE_ID,
   DEFAULT_CONTACTS_TABLE_ID,
 } from "./baserow.js";
+import { withAutoCloseAt } from "./eventsMapping.js";
 import { getEventPhotos } from "./eventPhotos.js";
 
 // The events live in a Baserow database (events table + linked contacts
@@ -39,8 +40,15 @@ async function fetchEventsFromSnapshot() {
 const withBase = (url) =>
   url && url.startsWith("/") ? `${import.meta.env.BASE_URL}${url.slice(1)}` : url;
 
+/**
+ * Fill in the auto-close timestamp (the event's start moment) for events that
+ * arrive without one — i.e. the snapshot fallback, which only stores formatted
+ * date/time strings. Live Baserow events already carry it.
+ */
+const withAutoClose = (events) => events.map(withAutoCloseAt);
+
 const resolveMediaBasePath = (events) =>
-  events.map((event) => ({
+  withAutoClose(events).map((event) => ({
     ...event,
     poster: withBase(event.poster),
     photos: (event.photos || []).map(withBase),

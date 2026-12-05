@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { toEmbeddableFormUrl } from "../../services/googleForms.js";
+import { isMadEvent as hasMadEventType } from "../../services/eventsMapping";
 
 // If a poster request hangs (throttled/blocked network) instead of erroring,
 // fall back to the placeholder after this many seconds.
@@ -128,9 +129,9 @@ export default function EventModal({ event, onClose }) {
   // Categories shown as "A • B • C" under the badge
   const categories = [event.eventType, event.category, ...event.tags].filter(Boolean);
 
-  // "Mixer Mayhem" is presented as the M.A.D event in the badge.
-  const isMadEvent = event.title?.trim().toLowerCase() === "mixer mayhem";
-  const badgeLabel = isMadEvent ? "M.A.D Event" : "Event";
+  // Events whose Baserow Event_Type is "M.A.D Event" use the M.A.D design.
+  const madEvent = hasMadEventType(event);
+  const badgeLabel = madEvent ? "M.A.D Event" : "Event";
 
   const details = [
     { key: "date", label: "Date", value: event.date },
@@ -169,7 +170,7 @@ export default function EventModal({ event, onClose }) {
     >
       <motion.div
         ref={dialogRef}
-        className={`event-modal${isMadEvent ? " event-modal--mad" : ""}`}
+        className={`event-modal${madEvent ? " event-modal--mad" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-label={event.title}

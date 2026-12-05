@@ -11,6 +11,7 @@ import {
   FiPhone,
   FiUser,
 } from "react-icons/fi";
+import { isMadEvent as hasMadEventType } from "../../services/eventsMapping";
 
 // If a poster request hangs (throttled/blocked network) instead of erroring,
 // fall back to the placeholder after this many seconds.
@@ -33,9 +34,9 @@ export default function EventCard({ event, onReadMore }) {
   // list, so no section is rendered.
   const contacts = event.contacts || [];
 
-  // "Mixer Mayhem" is presented as the M.A.D event in the badge.
-  const isMadEvent = event.title?.trim().toLowerCase() === "mixer mayhem";
-  const badgeLabel = isMadEvent ? "M.A.D Event" : "Event";
+  // Events whose Baserow Event_Type is "M.A.D Event" use the M.A.D design.
+  const madEvent = hasMadEventType(event);
+  const badgeLabel = madEvent ? "M.A.D Event" : "Event";
 
   // Full-poster hover preview (floating panel showing the complete image)
   const posterWrapRef = useRef(null);
@@ -89,7 +90,7 @@ export default function EventCard({ event, onReadMore }) {
 
   return (
     <motion.article
-      className={`event-card${isMadEvent ? " event-card--mad" : ""}`}
+      className={`event-card${madEvent ? " event-card--mad" : ""}`}
       variants={{
         hidden: { opacity: 0, y: 26 },
         show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } },
@@ -222,7 +223,7 @@ export default function EventCard({ event, onReadMore }) {
         <AnimatePresence>
           {preview && (
             <motion.div
-              className={`event-poster-preview${isMadEvent ? " event-poster-preview--mad" : ""}`}
+              className={`event-poster-preview${madEvent ? " event-poster-preview--mad" : ""}`}
               style={{
                 left: preview.left,
                 top: preview.top,

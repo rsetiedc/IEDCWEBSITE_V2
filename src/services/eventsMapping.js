@@ -89,6 +89,127 @@ export function formatEventTime(start, end) {
   return endTime ? `${startTime} – ${endTime}` : startTime;
 }
 
+/**
+ * Parse a Baserow-style date value into a local Date, or null when it cannot
+ * be read. Accepts ISO dates ("2026-07-01"), ISO date-times
+ * ("2026-07-01T16:30:00Z"), day-first dates ("30-06-2026", as used by the
+ * registration deadline column), and long-form dates ("July 1, 2026", as used
+ * by the committed events.json snapshot).
+ */
+function parseDateValue(raw) {
+  const value = clean(raw);
+  if (!value) return null;
+
+  if (/^\d{4}-\d{2}-\d{2}/.test(value)) {
+    const parsed = new Date(value.length <= 10 ? `${value}T00:00:00` : value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+
+  const dayFirst = value.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (dayFirst) {
+    const parsed = new Date(
+      Number(dayFirst[3]),
+      Number(dayFirst[2]) - 1,
+      Number(dayFirst[1])
+    );
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+
+  // Long-form dates, including a formatted range ("August 10, 2026 – August
+  // 12, 2026") where only the leading date is needed.
+  const leading = value.split(/[–-]/)[0].trim();
+  const parsed = new Date(leading);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+/** Read a "HH:MM" (24h) time value; also understands "4:30 PM". */
+function parseTimeValue(raw) {
+  const value = clean(raw);
+  const match = value.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+  if (!match) return null;
+
+  let hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  const meridiem = match[3]?.toUpperCase();
+  if (meridiem === "PM" && hours < 12) hours += 12;
+  if (meridiem === "AM" && hours === 12) hours = 0;
+  if (hours > 23 || minutes > 59) return null;
+  return { hours, minutes };
+}
+
+/**
+ * The exact moment an event stops being "open": the event's start date and
+ * start time. From that instant the event is listed under Closed Events and
+ * registration is no longer offered — even if the Baserow status column still
+ * says "Open".
+ *
+ * Returns a timestamp (ms since epoch), or null when the row has no usable
+ * start date — in that case only the Baserow status decides.
+ */
+export function resolveAutoCloseAt(startDate, startTime) {
+  const rawDate = clean(startDate);
+  const date = parseDateValue(rawDate);
+  if (!date) return null;
+
+  // An ISO date-time already carries its own start time.
+  if (rawDate.includes("T")) return date.getTime();
+
+  const time = parseTimeValue(startTime);
+  const closesAt = new Date(date);
+  if (time) {
+    closesAt.setHours(time.hours, time.minutes, 0, 0);
+  } else {
+    // No start time set: stay open until the end of the start day so the
+    // event is never closed before its day has finished.
+    closesAt.setHours(23, 59, 59, 999);
+  }
+  return closesAt.getTime();
+}
+
+/**
+ * Decide whether an event is open *right now*. An event is open only when
+ * Baserow says so AND its start day/time has not arrived yet. The check runs
+ * against the live clock, so an event drops into Closed Events by itself the
+ * moment it starts, without anyone editing the database.
+ */
+export function isEventOpenNow(event, now = Date.now()) {
+  if (!event?.isOpen) return false;
+  if (!event.autoCloseAt) return true;
+  return now < event.autoCloseAt;
+}
+
+/**
+ * Fill in `autoCloseAt` for events that arrive already mapped (the committed
+ * events.json snapshot only has the formatted "date" and "time" strings).
+ * Live Baserow events already carry `autoCloseAt` from the row itself, so they
+ * are returned untouched.
+ */
+export function withAutoCloseAt(event) {
+  if (!event || event.autoCloseAt) return event;
+  return {
+    ...event,
+    autoCloseAt: resolveAutoCloseAt(event.date, event.time),
+  };
+}
+
+/**
+ * True when the event's Baserow Event_Type column is "M.A.D Event" (any
+ * casing/spacing, with or without dots). Such events get the M.A.D card and
+ * modal design — the one originally used by Mixer Mayhem.
+ */
+export function isMadEvent(event) {
+  const raw = event?.eventType;
+  const values = [].concat(raw ?? []);
+  return values.some((value) => {
+    const normalized = clean(value)
+      .toLowerCase()
+      .replace(/\./g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    return normalized === "mad event";
+  });
+}
+
 export function isOpenEvent(row) {
   const status2 = clean(row["Status 2"]).toLowerCase();
   const status = clean(row.Status).toLowerCase();
@@ -143,6 +264,8 @@ export function mapRowToEvent(row) {
     audience: clean(row.Target_Audience) || "All",
     contacts: buildContacts(row),
     isOpen: isOpenEvent(row),
+    // Timestamp at which the event auto-moves to Closed Events (its start).
+    autoCloseAt: resolveAutoCloseAt(row.Start_Date, row.Start_Time),
     registrationStatus: clean(row["Status 2"]) || clean(row.Status),
     capacity: clean(row.Capacity),
     deadline: clean(row.Registration_Deadline),
