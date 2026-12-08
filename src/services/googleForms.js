@@ -1,11 +1,20 @@
 /**
  * Inline Google Forms helpers.
  *
- * Baserow stores some registration forms as `forms.gle` short links, which
- * cannot be embedded directly (they redirect to a page Google refuses to
- * frame). We resolve those to their canonical `docs.google.com/forms/...`
- * URLs here. When a new short link is added in Baserow, resolve it once with
- * `curl -sI https://forms.gle/<id>` and add it to the map below.
+ * A registration link stored in Baserow may be one of:
+ *   - a full form URL   https://docs.google.com/forms/d/e/<id>/viewform
+ *   - an edit URL       https://docs.google.com/forms/d/<id>/edit
+ *   - a short link      https://forms.gle/<id>
+ *
+ * All three can be shown inside an <iframe>. Short links are resolved to their
+ * canonical form URL with the cached map below when we have seen them before;
+ * an unseen short link is embedded directly, because Google redirects it to the
+ * form inside the iframe. That means new events work with no code change.
+ *
+ * We deliberately do NOT append `?embedded=true`: some forms answer that
+ * parameter with HTTP 401, which leaves a blank frame. The plain `/viewform`
+ * page is framable (its `frame-ancestors` policy is report-only), so it is the
+ * reliable choice for every form.
  */
 const SHORT_FORM_URLS = {
   M6HeXHV5WVxDNwkF7:
@@ -26,31 +35,57 @@ const SHORT_FORM_URLS = {
     "https://docs.google.com/forms/d/e/1FAIpQLSeCBuaU5KCQmZVoyjytEeCc7L3Sr4aLSRBT3hFE3WAtyreClg/viewform",
   KXysAmm6F9sHt5GW7:
     "https://docs.google.com/forms/d/e/1FAIpQLSfF1KuXvchgMw9bQ62aFPuUCWGyhGSzCWIFYwNELiFIK8N0nw/viewform",
+  // RePurpose — open event
+  yxaCe8BJuAyMUSF1A:
+    "https://docs.google.com/forms/d/e/1FAIpQLScWZDBi3XfKOo7YBdZ1bFnE0-dQmH7QlZ2AHReoMhbJPFYXIA/viewform",
+  // StopVerse — open event
+  "19hK91Fm1yiqvqcr7":
+    "https://docs.google.com/forms/d/e/1FAIpQLSeObXo7O7OHeS4OC75472uwzekmzPddnppCS0wm-1l0zBHyCA/viewform",
+  // Smart India Hackathon internal selection (snapshot)
+  qcJB2fbcsDpYCNQ96:
+    "https://docs.google.com/forms/d/e/1FAIpQLScrsKWzRuJZ6TCXC7KEP13vkK98jo4DTxFo6PPUTuLfj8IuBQ/viewform",
 };
+
+/** True for any Google Forms URL we know how to embed. */
+function isGoogleFormsHost(parsed) {
+  if (parsed.hostname === "forms.gle") return true;
+  return (
+    (parsed.hostname === "docs.google.com" || parsed.hostname === "forms.google.com") &&
+    parsed.pathname.includes("/forms/")
+  );
+}
+
+/**
+ * Turn an owner/edit URL into its public, embeddable `/viewform` equivalent.
+ * `https://docs.google.com/forms/d/<id>/edit` -> `.../viewform`.
+ */
+function normalizeFormPath(pathname) {
+  return pathname.replace(/\/(edit|copy|preview)$/i, "/viewform");
+}
 
 /**
  * Returns a URL that can be embedded in an <iframe>, or "" when the link is
- * not a Google Form (e.g. a Google Sheet). Full `docs.google.com` form links
- * are kept as-is; `forms.gle` short links are swapped for their full URL.
+ * not a Google Form (e.g. a Google Sheet or an external site) so the caller
+ * can fall back to opening it in a new tab.
  */
 export function toEmbeddableFormUrl(url) {
   if (!url) return "";
   try {
-    const parsed = new URL(url);
-    let formUrl = null;
+    const parsed = new URL(String(url).trim());
+    if (!isGoogleFormsHost(parsed)) return "";
+
+    // Known short link -> canonical form URL.
     if (parsed.hostname === "forms.gle") {
       const id = parsed.pathname.split("/").filter(Boolean)[0];
-      formUrl = SHORT_FORM_URLS[id] || null;
-    } else if (
-      parsed.hostname === "docs.google.com" &&
-      parsed.pathname.includes("/forms/")
-    ) {
-      formUrl = parsed.toString();
+      const resolved = SHORT_FORM_URLS[id];
+      // Unknown short link: embed it directly — Google redirects the iframe to
+      // the form, so newly added events work without a code change.
+      if (!resolved) return parsed.toString();
+      return new URL(resolved).toString();
     }
-    if (!formUrl) return "";
-    const embedUrl = new URL(formUrl);
-    embedUrl.searchParams.set("embedded", "true");
-    return embedUrl.toString();
+
+    parsed.pathname = normalizeFormPath(parsed.pathname);
+    return parsed.toString();
   } catch {
     return "";
   }

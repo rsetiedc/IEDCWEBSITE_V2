@@ -1001,22 +1001,8 @@
   padding: 0 1.8rem 1.8rem;
 }
 
-/* Loaded off-screen while the modal is open, so the form is ready before the
-   visitor clicks "Register Now" (the iframe element is reused, so showing it
-   does not trigger a fresh network request). */
-.event-modal-embed--preload {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  opacity: 0;
-  pointer-events: none;
-  clip-path: inset(50%);
-}
-
+/* Loaded only when "Register Now" is opened, at full size, so the form gets a
+   correct initial viewport (important for responsive Google Forms on mobile). */
 .event-modal-embed-loading {
   margin: 0;
   padding: 1rem 1.25rem;
@@ -1027,12 +1013,14 @@
 }
 
 .event-modal-embed-frame {
+  display: block;
   width: 100%;
-  height: min(70vh, 640px);
-  min-height: 420px;
+  height: min(72vh, 680px);
+  min-height: 460px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 14px;
   background: #ffffff;
+  color-scheme: light;
 }
 
 .event-modal-embed-fallback {
@@ -1230,8 +1218,12 @@
   }
 
   .event-modal-embed-frame {
-    height: 68vh;
-    min-height: 360px;
+    /* Give the form as much of the mobile viewport as possible and let it
+       scroll internally — a taller frame avoids a cramped nested scroll. */
+    height: 76vh; /* fallback for browsers without dvh */
+    height: 76dvh;
+    min-height: 440px;
+    border-radius: 12px;
   }
 
   /* Keep the last row clear of the iPhone home indicator */

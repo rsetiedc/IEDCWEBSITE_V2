@@ -127,7 +127,9 @@ export default function EventModal({ event, onClose }) {
   }, [onClose]);
 
   // Categories shown as "A • B • C" under the badge
-  const categories = [event.eventType, event.category, ...event.tags].filter(Boolean);
+  const categories = [event.eventType, event.category, ...(event.tags || [])].filter(
+    Boolean
+  );
 
   // Events whose Baserow Event_Type is "M.A.D Event" use the M.A.D design.
   const madEvent = hasMadEventType(event);
@@ -251,7 +253,7 @@ export default function EventModal({ event, onClose }) {
               <h3 className="event-modal-card-title">Registration &amp; Contact</h3>
               <div className="event-divider" aria-hidden="true" />
               <ul className="event-contact-list">
-                {event.contacts.map((contact, index) => (
+                {(event.contacts || []).map((contact, index) => (
                   <li key={index} className="event-contact-row">
                     <span className="event-contact-name">{contact.name}</span>
                     <span className="event-contact-links">
@@ -310,14 +312,12 @@ export default function EventModal({ event, onClose }) {
         </div>
 
         {/* ---------- Inline Google Form ---------- */}
-        {embeddableFormUrl && canRegister && (
+        {embeddableFormUrl && canRegister && showForm && (
           <section
             ref={embedRef}
             id="event-registration-form"
-            className={`event-modal-embed${showForm ? "" : " event-modal-embed--preload"}`}
+            className="event-modal-embed"
             aria-label={`${event.title} registration form`}
-            aria-hidden={!showForm}
-            inert={!showForm}
           >
             {!formLoaded && (
               <p className="event-modal-embed-loading">Loading registration form…</p>
