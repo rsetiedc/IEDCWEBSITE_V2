@@ -12,6 +12,7 @@ import {
   FiUser,
 } from "react-icons/fi";
 import { isMadEvent as hasMadEventType } from "../../services/eventsMapping";
+import madLogo from "../../assets/logos/MAD-Logo.png";
 
 // If a poster request hangs (throttled/blocked network) instead of erroring,
 // fall back to the placeholder after this many seconds.
@@ -102,6 +103,13 @@ export default function EventCard({ event, onReadMore }) {
       <div className="event-card-body">
         {/* Badge */}
         <span className="event-badge">{badgeLabel}</span>
+
+        {/* Cloud sticker beside the event name for Baserow Event_Type "M.A.D Event" */}
+        {madEvent && (
+          <span className="event-mad-sticker" aria-hidden="true">
+            <img src={madLogo} alt="" />
+          </span>
+        )}
 
         {/* Title (max 2 lines) */}
         <h3 className="event-title">{event.title}</h3>
