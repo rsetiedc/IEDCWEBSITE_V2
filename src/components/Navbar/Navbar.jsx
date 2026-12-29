@@ -55,7 +55,11 @@ export default function Navbar() {
           </Link>
         </div>
 
-        <nav className={`nav-links ${menuOpen ? "open" : ""}`}>
+        <nav
+          id="primary-navigation"
+          aria-label="Primary navigation"
+          className={`nav-links ${menuOpen ? "open" : ""}`}
+        >
           {navItems.map((item) => {
             const isActive =
               item.path === "/"
@@ -88,8 +92,11 @@ export default function Navbar() {
         </nav>
 
         <button
+          type="button"
           className="menu-btn"
-          aria-label="Toggle Navigation"
+          aria-label={menuOpen ? "Close navigation" : "Open navigation"}
+          aria-expanded={menuOpen}
+          aria-controls="primary-navigation"
           onClick={() => setMenuOpen((prev) => !prev)}
         >
           {menuOpen ? <FaTimes /> : <FaBars />}

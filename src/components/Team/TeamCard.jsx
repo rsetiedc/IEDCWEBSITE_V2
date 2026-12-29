@@ -58,6 +58,8 @@ export default function TeamCard({ member }) {
             src={getImage(member.image)}
             alt={member.name}
             className="team-image"
+            loading="lazy"
+            decoding="async"
           />
 
           <div className="team-front-content">

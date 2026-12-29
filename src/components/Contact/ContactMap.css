@@ -31,6 +31,19 @@
 
 @media (max-width: 992px) {
   .contact-map {
-    min-height: 400px;
+    min-height: 360px;
+  }
+}
+
+@media (max-width: 768px) {
+  .contact-map {
+    min-height: 300px;
+  }
+}
+
+/* Avoid a sticky hover zoom/filter on touch screens */
+@media (hover: none) {
+  .contact-map:hover iframe {
+    transform: none;
   }
 }

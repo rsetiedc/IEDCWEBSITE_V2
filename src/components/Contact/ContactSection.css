@@ -11,6 +11,12 @@
 @media (max-width: 992px) {
   .contact-section {
     grid-template-columns: 1fr;
-    gap: 2rem;
+    gap: 1.5rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .contact-section {
+    padding: 0.5rem 1.25rem 4rem;
   }
 }

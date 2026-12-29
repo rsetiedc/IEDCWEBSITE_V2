@@ -89,7 +89,12 @@ export default function Gallery({
             <div className="gallery-scroll-content">
               {tripledImages.map((image, index) => (
                 <div className="gallery-item" key={`${image.id}-${index}`}>
-                  <img src={image.src} alt={image.title} decoding="async" />
+                  <img
+                    src={image.src}
+                    alt={image.title}
+                    loading="lazy"
+                    decoding="async"
+                  />
                   <div className="gallery-overlay">
                     <h3>{image.title}</h3>
                   </div>

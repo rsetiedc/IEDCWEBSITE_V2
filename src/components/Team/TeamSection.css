@@ -52,14 +52,37 @@
 
 @media (max-width: 768px) {
   .team-section {
-    padding: 3rem 1.2rem;
+    padding: 2.5rem 1rem;
+  }
+
+  .team-section-header {
+    margin-bottom: 2.25rem;
   }
 
   .team-section-header h2 {
-    font-size: 2rem;
+    font-size: 1.85rem;
+  }
+
+  .team-section-header p {
+    font-size: 0.92rem;
+  }
+
+  .team-grid {
+    gap: 1rem;
   }
 
   .team-grid > * {
-    max-width: 100%;
+    width: calc(50% - 0.5rem);
+    max-width: 300px;
+  }
+}
+
+@media (max-width: 360px) {
+  .team-grid {
+    gap: 0.75rem;
+  }
+
+  .team-grid > * {
+    width: calc(50% - 0.375rem);
   }
 }

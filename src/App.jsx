@@ -21,7 +21,7 @@ function getParticleTuning() {
   const smallScreen = window.innerWidth < 768;
   return {
     count: smallScreen ? 2600 : 5600,
-    pixelRatio: Math.min(window.devicePixelRatio || 1, smallScreen ? 1.5 : 2),
+    pixelRatio: Math.min(window.devicePixelRatio || 1, smallScreen ? 1.25 : 2),
   };
 }
 

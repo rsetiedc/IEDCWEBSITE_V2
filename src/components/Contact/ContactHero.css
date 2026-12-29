@@ -34,3 +34,19 @@
   line-height: 1.7;
   font-size: 1.1rem;
 }
+
+@media (max-width: 768px) {
+  .contact-hero {
+    min-height: 0;
+    padding: calc(7.5rem + env(safe-area-inset-top)) 1.25rem 1.5rem;
+  }
+
+  .contact-hero h1 {
+    font-size: clamp(2.1rem, 10vw, 2.75rem);
+  }
+
+  .contact-hero p {
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+}

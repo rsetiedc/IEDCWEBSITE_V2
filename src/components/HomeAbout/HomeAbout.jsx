@@ -64,7 +64,12 @@ export default function HomeAbout() {
           viewport={{ once: true }}
           transition={{ duration: 0.7 }}
         >
-          <img src={aboutImage} alt="IEDC RSET Team" />
+          <img
+            src={aboutImage}
+            alt="IEDC RSET Team"
+            loading="lazy"
+            decoding="async"
+          />
         </motion.div>
 
       </div>

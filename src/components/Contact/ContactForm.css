@@ -161,23 +161,34 @@
   }
 
   .contact-form-card {
-    padding: 1.75rem;
+    padding: 1.5rem 1.25rem;
+    background: rgba(15, 7, 7, 0.78);
+    /* Large blurred card is expensive to composite on phones */
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 
   .contact-form-card h2 {
     font-size: 1.5rem;
+    margin-bottom: 1.35rem;
+  }
+
+  .contact-form-card form {
+    gap: 1rem;
   }
 
   /* iOS Safari auto-zooms into inputs under 16px — keep them at 16px */
   .contact-form-card input,
   .contact-form-card textarea {
     font-size: 16px;
+    min-height: 48px;
   }
 
   /* Full-width submit for a comfortable touch target */
   .contact-form-card button {
     align-self: stretch;
     width: 100%;
+    min-height: 48px;
     padding: 0.9rem 1.8rem;
   }
 }

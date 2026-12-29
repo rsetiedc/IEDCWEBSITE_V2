@@ -65,6 +65,7 @@
 .about-btn-group {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 1.2rem;
 }
 
@@ -152,5 +153,41 @@
 
   .home-about-image {
     order: -1;
+  }
+}
+
+@media (max-width: 768px) {
+  .home-about {
+    padding: 4rem 1.25rem;
+  }
+
+  .home-about-container {
+    gap: 2rem;
+  }
+
+  .home-about-content h2 {
+    font-size: clamp(1.85rem, 8.5vw, 2.3rem);
+    margin-bottom: 1.5rem;
+  }
+
+  .about-text-card {
+    padding: 1.25rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .about-text-card p {
+    font-size: 0.95rem;
+    line-height: 1.7;
+  }
+
+  .about-btn-group {
+    gap: 0.75rem;
+  }
+
+  .about-btn {
+    flex: 1 1 145px;
+    justify-content: center;
+    padding: 0.8rem 1rem;
+    font-size: 0.95rem;
   }
 }

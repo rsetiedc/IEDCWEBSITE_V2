@@ -229,3 +229,97 @@
   user-select: none;
   letter-spacing: 2px;
 }
+
+/* Phones: compact two-column cards so the 20+ member directory stays quick
+   to scan instead of becoming a very long single-column scroll. */
+@media (max-width: 768px) {
+  .team-card {
+    height: 320px;
+  }
+
+  .team-card-front,
+  .team-card-back {
+    border-radius: 16px;
+  }
+
+  .team-image {
+    height: 225px;
+  }
+
+  .team-front-content {
+    padding: 0.7rem 0.7rem 0.8rem;
+    gap: 0.35rem;
+  }
+
+  .team-front-content h3 {
+    font-size: 0.95rem;
+  }
+
+  .team-role {
+    max-width: 100%;
+    padding: 0.25rem 0.55rem;
+    font-size: 0.68rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .team-card-back {
+    padding: 1rem 0.65rem;
+  }
+
+  .team-card-back h3 {
+    font-size: 1rem;
+  }
+
+  .team-back-role {
+    font-size: 0.72rem;
+    line-height: 1.35;
+  }
+
+  .divider {
+    margin: 0.55rem 0;
+  }
+
+  .team-bio {
+    margin-bottom: 0.75rem;
+    font-size: 0.74rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .team-socials {
+    gap: 0.4rem;
+  }
+
+  .team-socials a {
+    width: 40px;
+    height: 40px;
+  }
+
+  .card-watermark {
+    font-size: 3rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .team-card {
+    height: 300px;
+  }
+
+  .team-image {
+    height: 205px;
+  }
+
+  .team-front-content h3 {
+    font-size: 0.88rem;
+  }
+
+  .team-role {
+    font-size: 0.63rem;
+  }
+
+  .team-bio {
+    font-size: 0.7rem;
+  }
+}

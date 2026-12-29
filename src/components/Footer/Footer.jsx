@@ -27,6 +27,8 @@ export default function Footer() {
               src={rsetInnovation}
               alt="RSET Innovation"
               className="footer-logo footer-logo-large"
+              loading="lazy"
+              decoding="async"
             />
           </div>
 
@@ -59,7 +61,13 @@ export default function Footer() {
         {/* IIC */}
         <div className="footer-column">
           <div className="footer-logo-container">
-            <img src={iicLogo} alt="IIC RSET" className="footer-logo" />
+            <img
+              src={iicLogo}
+              alt="IIC RSET"
+              className="footer-logo"
+              loading="lazy"
+              decoding="async"
+            />
           </div>
 
           <p>
@@ -108,12 +116,16 @@ export default function Footer() {
             src={jubilee}
             alt="RSET Silver Jubilee"
             className="partner-logo"
+            loading="lazy"
+            decoding="async"
           />
 
           <img
             src={iedcLogo}
             alt="IEDC Kerala"
             className="partner-logo small"
+            loading="lazy"
+            decoding="async"
           />
         </div>
       </div>
