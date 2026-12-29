@@ -142,7 +142,6 @@ export default function PastEvents() {
             <EventArt event={event} />
 
             <div className="past-event-body">
-              <span className="past-event-tag">{event.tag}</span>
               <h3 className="past-event-name">{event.name}</h3>
               <p className="past-event-desc">{event.description}</p>
             </div>

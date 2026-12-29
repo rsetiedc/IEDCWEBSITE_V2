@@ -124,7 +124,6 @@ export default function PastEventModal({ event, onClose }) {
         {/* ---------- Header ---------- */}
         <header className="past-event-modal-head">
           <div className="past-event-modal-heading">
-            <span className="past-event-modal-tag">{event.tag}</span>
             <h3 className="past-event-modal-title">{event.name}</h3>
             <p className="past-event-sr-only" aria-live="polite">
               {photos.length === 0
