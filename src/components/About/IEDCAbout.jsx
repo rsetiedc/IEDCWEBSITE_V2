@@ -1,6 +1,5 @@
 import { motion } from "framer-motion";
-import { Link } from "react-router-dom";
-import { FaBullseye, FaRocket, FaArrowRight } from "react-icons/fa";
+import { FaBullseye, FaRocket } from "react-icons/fa";
 
 import AboutCard from "./AboutCard";
 
@@ -73,14 +72,6 @@ export default function IEDCAbout() {
               />
             ))}
           </div>
-
-          <Link
-            to="/contact"
-            className="about-btn"
-          >
-            Contact Us
-            <FaArrowRight />
-          </Link>
 
         </motion.div>
 
