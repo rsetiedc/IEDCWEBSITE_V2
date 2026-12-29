@@ -53,11 +53,6 @@ export default function Objectives() {
   return (
     <section className="objectives-section">
       <div className="objectives-header">
-
-        <span className="objectives-tag">
-          Our Aim
-        </span>
-
         <h2 className="objectives-title">
           Objectives
         </h2>

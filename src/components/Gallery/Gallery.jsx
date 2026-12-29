@@ -5,7 +5,6 @@ import img04 from "../../assets/gallery/04.jpg";
 import img05 from "../../assets/gallery/05.jpg";
 import { FaStar } from "react-icons/fa";
 import "./Gallery.css";
-import ImageMarquee from "./ImageMarquee";
 
 const galleryImages = [
   { id: 1, src: img01, title: "Innovation Workshop" },
@@ -15,7 +14,11 @@ const galleryImages = [
   { id: 5, src: img05, title: "Past Events" },
 ];
 
-export default function Gallery({ showAccordion = true, showMarquee = false, pageMode = false }) {
+export default function Gallery({
+  showAccordion = true,
+  pageMode = false,
+  statsOnly = false
+}) {
   // Triplicate the image set to allow seamless infinite scrolling
   const tripledImages = [...galleryImages, ...galleryImages, ...galleryImages];
 
@@ -66,16 +69,19 @@ export default function Gallery({ showAccordion = true, showMarquee = false, pag
             ))}
           </div>
         )}
-        <span className="gallery-tag">Gallery</span>
-        <h2 className="gallery-title">Moments & Memories at RSET IEDC</h2>
-        {pageMode && (
-          <p className="gallery-subtitle">
-            Step into our vibrant ecosystem of innovation and creativity! From high-energy hackathons and hands-on technical workshops to inspiring founder talks, startup pitch showcases, and collaborative community initiatives — explore the pivotal moments that define our journey at Rajagiri School of Engineering & Technology.
-          </p>
+        {!statsOnly && (
+          <>
+            <h2 className="gallery-title">Moments & Memories at RSET IEDC</h2>
+            {pageMode && (
+              <p className="gallery-subtitle">
+                Step into our vibrant ecosystem of innovation and creativity! From high-energy hackathons and hands-on technical workshops to inspiring founder talks, startup pitch showcases, and collaborative community initiatives — explore the pivotal moments that define our journey at Rajagiri School of Engineering & Technology.
+              </p>
+            )}
+          </>
         )}
       </div>
 
-      {showAccordion && (
+      {!statsOnly && showAccordion && (
         <div className="gallery-scroll-wrapper" aria-hidden="true">
           <div className="gallery-fade-left" />
           <div className="gallery-fade-right" />
@@ -93,8 +99,6 @@ export default function Gallery({ showAccordion = true, showMarquee = false, pag
           </div>
         </div>
       )}
-
-      {showMarquee && <ImageMarquee />}
     </section>
   );
 }

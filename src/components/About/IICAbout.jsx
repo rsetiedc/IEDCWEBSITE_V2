@@ -33,8 +33,6 @@ export default function IICAbout() {
           viewport={{ once: true }}
           transition={{ duration: 0.8 }}
         >
-          <span className="about-tag">About IIC RSET</span>
-
           <h2 className="about-title">
             <span className="about-title-fullform">Institution's Innovation Council</span>
             Innovation Beyond Boundaries

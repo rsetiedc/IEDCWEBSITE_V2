@@ -17,10 +17,6 @@ export default function AboutHero() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8 }}
       >
-        <span className="about-hero-tag">
-          About Us
-        </span>
-
         <h1>
           Innovation Starts at RSET
         </h1>

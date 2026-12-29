@@ -60,10 +60,6 @@ export default function IEDCAbout() {
           viewport={{ once: true }}
         >
 
-          <span className="about-tag">
-            About RSET IEDC
-          </span>
-
           <h2 className="about-title">
             <span className="about-title-fullform">Innovation and Entrepreneurship Development Centre</span>
             Building Young Student Entrepreneurs

@@ -97,8 +97,6 @@ export default function ContactForm() {
 
   return (
     <div className="contact-form-card">
-      <span className="form-tag">Contact Us</span>
-
       <h2>If You Have Any Query, Please Contact Us</h2>
 
       <form onSubmit={handleSubmit} noValidate>

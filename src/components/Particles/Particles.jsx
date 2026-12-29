@@ -32,6 +32,8 @@ const vertex = /* glsl */ `
   uniform float uAspect;
   uniform float uNear;
   uniform float uFar;
+  uniform vec2 uMouse;
+  uniform float uHoverFactor;
   
   varying vec4 vRandom;
   varying vec3 vColor;
@@ -40,40 +42,69 @@ const vertex = /* glsl */ `
   void main() {
     vRandom = random;
     vColor = color;
-    
-    vec3 pos = position * uSpread;
-    pos.z *= 10.0;
-    
-    vec4 mPos = modelMatrix * vec4(pos, 1.0);
+
     float t = uTime;
-    // Continuous per-particle drift (independent of the cursor): each particle
-    // orbits its base position on smooth sine paths so the field always flows.
-    // Amplitudes are tiny so nothing ever moves at a noticeable pace — just a
-    // slow, subtle background hum.
-    mPos.x += sin(t * random.z + 6.28 * random.w) * mix(0.02, 0.12, random.x);
-    mPos.y += sin(t * random.y + 6.28 * random.x) * mix(0.02, 0.12, random.w);
-    mPos.z += sin(t * random.w + 6.28 * random.y) * mix(0.02, 0.12, random.z);
-    
-    vec4 mvPos = viewMatrix * mPos;
 
-    // Toroidal wrap: particles can never leave the visible field, so the number
-    // of particles on screen is always constant and none ever disappear. This
-    // only changes *where* a particle is rendered — never whether it renders.
-    //
-    // 1) Wrap depth along the view axis so nothing is clipped by the near or
-    //    far planes (e.g. a particle pushed behind the camera re-enters at the
-    //    far side as a small distant dot).
-    float depth = -mvPos.z;
-    float wrappedDepth = mod(depth - uNear, uFar - uNear) + uNear;
-    mvPos.z = -wrappedDepth;
+    // Galaxy layout in normalized screen space. Each particle's existing
+    // random position is reused as seeds: ~60% form two slow spiral arms with
+    // a dense core, ~15% spread as a diffuse halo, and the remaining ~25% fill
+    // the whole frame evenly as far dust so there are no empty gaps. Particle
+    // colours, sizes, shape and opacity are untouched.
+    vec3 seed = position * 0.5 + 0.5;
+    float radiusSeed = seed.x;
+    float angleSeed = seed.y;
+    float scatterSeed = seed.z;
+    float kind = fract(sin(dot(position, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
 
-    // 2) Pac-Man style wrap across the visible frustum at that depth, so a
-    //    particle exiting one edge of the screen re-enters from the opposite
-    //    edge with the same apparent size.
-    float halfW = wrappedDepth * uTanFov * uAspect;
+    float armRadius = pow(radiusSeed, 1.35) * 1.12;
+    float armAngle = step(0.5, angleSeed) * 3.14159265
+                   + 2.35 * log(1.0 + armRadius * 3.6)
+                   + (scatterSeed - 0.5) * 0.62;
+    float haloRadius = sqrt(radiusSeed) * 1.36;
+    float haloAngle = angleSeed * 6.2831853;
+
+    vec2 galaxy;
+    if (kind < 0.60) {
+      // Spiral arms: slow rigid rotation keeps them coherent over time.
+      float theta = armAngle + t * 0.5;
+      galaxy = vec2(cos(theta), sin(theta)) * armRadius;
+      // Tilted disc like a distant spiral galaxy.
+      galaxy.y *= 0.80;
+      float roll = -0.26;
+      float cr = cos(roll);
+      float sr = sin(roll);
+      galaxy = vec2(galaxy.x * cr - galaxy.y * sr, galaxy.x * sr + galaxy.y * cr);
+    } else if (kind < 0.75) {
+      // Diffuse round halo around and beyond the spiral disc.
+      float theta = haloAngle + t * 0.25;
+      galaxy = vec2(cos(theta), sin(theta)) * haloRadius;
+      galaxy.y *= 0.94;
+    } else {
+      // Uniform full-viewport far dust: guarantees even coverage out to the
+      // corners so the space between spiral arms never reads as empty.
+      galaxy = (vec2(radiusSeed, angleSeed) * 2.0 - 1.0) * 0.98;
+    }
+
+    // Gentle per-particle wander so the field still breathes as it turns.
+    float phase = random.y * 6.2831853;
+    galaxy += vec2(sin(t * 0.9 + phase), cos(t * 0.8 + phase)) * 0.005;
+    galaxy *= uSpread / 8.0;
+
+    // Same depth distribution as the previous field: mostly fine far dust
+    // with a sparse few larger near dots for depth.
+    float depthSeed = random.w;
+    float wrappedDepth = uNear + pow(depthSeed, 0.65) * (uFar - uNear);
+    float depthT = clamp((wrappedDepth - uNear) / (uFar - uNear), 0.0, 1.0);
+
+    // Convert normalized galaxy coordinates into view space at that depth.
     float halfH = wrappedDepth * uTanFov;
-    mvPos.x = mod(mvPos.x + halfW, 2.0 * halfW) - halfW;
-    mvPos.y = mod(mvPos.y + halfH, 2.0 * halfH) - halfH;
+    float halfW = halfH * uAspect;
+    vec3 mvPos = vec3(galaxy.x * halfW, galaxy.y * halfH, -wrappedDepth);
+
+    // Cursor + physical device tilt parallax, applied before projection so the
+    // whole galaxy shifts smoothly with depth-layered weight.
+    float nearWeight = mix(1.45, 0.70, depthT);
+    mvPos.xy += uMouse * uHoverFactor * 0.065 * wrappedDepth * nearWeight;
 
     if (uSizeRandomness == 0.0) {
       gl_PointSize = uBaseSize;
@@ -89,7 +120,7 @@ const vertex = /* glsl */ `
     // stay crisp and opaque.
     vAlpha = clamp(1.0 - (gl_PointSize - 12.0) * 0.015, 0.35, 1.0);
 
-    gl_Position = projectionMatrix * mvPos;
+    gl_Position = projectionMatrix * vec4(mvPos, 1.0);
   }
 `;
 
@@ -106,6 +137,11 @@ const fragment = /* glsl */ `
   void main() {
     vec2 uv = gl_PointCoord.xy;
     float d = length(uv - vec2(0.5));
+
+    // Lift the particle colour brightness while leaving alpha/opacity untouched.
+    vec3 brightColor = clamp(vColor * 1.25 + 0.06, 0.0, 1.0);
+    vec3 shimmer = 0.2 * (0.5 + 0.5 * sin(uv.yxx + uTime + vRandom.y * 6.28));
+    vec3 finalColor = brightColor + shimmer;
     
     if(uAlphaParticles < 0.5) {
       if(d > 0.5) {
@@ -115,10 +151,10 @@ const fragment = /* glsl */ `
       // edge (no hard ring); fully opaque small dots keep their crisp edge.
       float soft = smoothstep(0.5, 0.4, d);
       float alpha = mix(vAlpha * soft, vAlpha, step(0.999, vAlpha));
-      gl_FragColor = vec4(vColor + 0.2 * sin(uv.yxx + uTime + vRandom.y * 6.28), alpha * uOpacity);
+      gl_FragColor = vec4(finalColor, alpha * uOpacity);
     } else {
       float circle = smoothstep(0.5, 0.4, d) * 0.8;
-      gl_FragColor = vec4(vColor + 0.2 * sin(uv.yxx + uTime + vRandom.y * 6.28), circle * uOpacity);
+      gl_FragColor = vec4(finalColor, circle * uOpacity);
     }
   }
 `;
@@ -141,6 +177,7 @@ export default function Particles({
 }) {
   const containerRef = useRef(null);
   const mouseRef = useRef({ x: 0, y: 0 });
+  const tiltRef = useRef({ x: 0, y: 0 });
 
   useEffect(() => {
     const container = containerRef.current;
@@ -177,12 +214,12 @@ export default function Particles({
     window.addEventListener('resize', resize, false);
     resize();
 
-    // Normalized pointer position (for hover motion).
+    // Normalized pointer position (for depth parallax). Y is +1 at the top.
     const handleMouseMove = (e) => {
       const rect = container.getBoundingClientRect();
       mouseRef.current = {
         x: ((e.clientX - rect.left) / rect.width) * 2 - 1,
-        y: -((e.clientY - rect.top) / rect.height) * 2 - 1
+        y: 1 - ((e.clientY - rect.top) / rect.height) * 2
       };
     };
 
@@ -195,6 +232,75 @@ export default function Particles({
     };
     window.addEventListener('mouseleave', handleMouseLeave);
 
+    // Device-orientation parallax for phones/tablets (and laptops that expose a
+    // motion sensor). The first reading calibrates the neutral hold pose, then
+    // tilting maps to the same parallax input as the cursor.
+    let baseBeta = null;
+    let baseGamma = null;
+    let orientationListening = false;
+
+    const handleOrientation = (e) => {
+      if (e.beta == null || e.gamma == null) return;
+      if (baseBeta === null || baseGamma === null) {
+        baseBeta = e.beta;
+        baseGamma = e.gamma;
+        return;
+      }
+      const tiltRange = 24; // degrees of tilt for full parallax
+      const dx = e.gamma - baseGamma;
+      let dy = e.beta - baseBeta;
+      if (dy > 180) dy -= 360;
+      if (dy < -180) dy += 360;
+      tiltRef.current = {
+        x: Math.max(-1, Math.min(1, dx / tiltRange)),
+        y: Math.max(-1, Math.min(1, dy / tiltRange))
+      };
+    };
+
+    const resetOrientationBase = () => {
+      baseBeta = null;
+      baseGamma = null;
+      tiltRef.current = { x: 0, y: 0 };
+    };
+
+    const enableOrientation = () => {
+      if (orientationListening) return;
+      orientationListening = true;
+      window.addEventListener('deviceorientation', handleOrientation, true);
+    };
+
+    const requestOrientation = () => {
+      if (typeof window.DeviceOrientationEvent === 'undefined') return;
+      if (typeof window.DeviceOrientationEvent.requestPermission === 'function') {
+        window.DeviceOrientationEvent.requestPermission()
+          .then((state) => {
+            if (state === 'granted') enableOrientation();
+          })
+          .catch(() => {});
+      } else {
+        enableOrientation();
+      }
+    };
+
+    const onFirstGesture = () => {
+      window.removeEventListener('pointerdown', onFirstGesture);
+      window.removeEventListener('touchend', onFirstGesture);
+      requestOrientation();
+    };
+
+    const needsOrientationPermission =
+      typeof window.DeviceOrientationEvent !== 'undefined' &&
+      typeof window.DeviceOrientationEvent.requestPermission === 'function';
+
+    if (needsOrientationPermission) {
+      // iOS 13+ requires a user gesture before sensor permission is requested.
+      window.addEventListener('pointerdown', onFirstGesture, { passive: true });
+      window.addEventListener('touchend', onFirstGesture, { passive: true });
+    } else {
+      requestOrientation();
+    }
+    window.addEventListener('orientationchange', resetOrientationBase);
+
     const count = particleCount;
     const positions = new Float32Array(count * 3);
     const randoms = new Float32Array(count * 4);
@@ -202,15 +308,12 @@ export default function Particles({
     const palette = particleColors && particleColors.length > 0 ? particleColors : defaultColors;
 
     for (let i = 0; i < count; i++) {
-      let x, y, z, len;
-      do {
-        x = Math.random() * 2 - 1;
-        y = Math.random() * 2 - 1;
-        z = Math.random() * 2 - 1;
-        len = x * x + y * y + z * z;
-      } while (len > 1 || len === 0);
-      const r = Math.cbrt(Math.random());
-      positions.set([x * r, y * r, z * r], i * 3);
+      // Uniform random seeds; the vertex shader maps them into the spiral
+      // galaxy, halo and full-viewport dust layers.
+      positions.set(
+        [Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1],
+        i * 3
+      );
       randoms.set([Math.random(), Math.random(), Math.random(), Math.random()], i * 4);
       const col = hexToRgb(palette[Math.floor(Math.random() * palette.length)]);
       colors.set(col, i * 3);
@@ -238,13 +341,16 @@ export default function Particles({
         uTanFov: { value: Math.tan((camera.fov * Math.PI) / 360) },
         uAspect: { value: gl.canvas.width / gl.canvas.height },
         uNear: { value: 2.0 },
-        uFar: { value: 98 }
+        uFar: { value: 98 },
+        uMouse: { value: [0, 0] },
+        uHoverFactor: { value: particleHoverFactor }
       },
       transparent: true,
       depthTest: false
     });
 
     const particles = new Mesh(gl, { mode: gl.POINTS, geometry, program });
+    const smoothMouse = { x: 0, y: 0 };
 
     let animationFrameId;
     let lastTime = performance.now();
@@ -252,24 +358,33 @@ export default function Particles({
 
     const update = (t) => {
       animationFrameId = requestAnimationFrame(update);
-      const delta = t - lastTime;
+      // Clamp delta so returning to a background tab doesn't teleport the field.
+      const delta = Math.min(t - lastTime, 50);
       lastTime = t;
       elapsed += delta * speed;
 
+      const dt = delta * 0.001;
       const time = elapsed * 0.001;
       program.uniforms.uTime.value = time;
 
-      // Ease the cloud anchor toward its target so mouse-driven motion stays
-      // slow and smooth (mouse only influences movement — never visibility).
-      const targetX = moveParticlesOnHover ? -mouseRef.current.x * particleHoverFactor : 0;
-      const targetY = moveParticlesOnHover ? -mouseRef.current.y * particleHoverFactor : 0;
-      particles.position.x += (targetX - particles.position.x) * 0.02;
-      particles.position.y += (targetY - particles.position.y) * 0.02;
+      // Ease the cursor + device-tilt offset toward its target (depth-layered
+      // in the shader) so the parallax glides smoothly as the pointer moves or
+      // the device is physically rotated.
+      const inputX = Math.max(-1, Math.min(1, mouseRef.current.x + tiltRef.current.x));
+      const inputY = Math.max(-1, Math.min(1, mouseRef.current.y + tiltRef.current.y));
+      const targetX = moveParticlesOnHover ? -inputX : 0;
+      const targetY = moveParticlesOnHover ? -inputY : 0;
+      const mouseEase = 1 - Math.exp(-dt * 4.0);
+      smoothMouse.x += (targetX - smoothMouse.x) * mouseEase;
+      smoothMouse.y += (targetY - smoothMouse.y) * mouseEase;
+      const mouseUniform = program.uniforms.uMouse.value;
+      mouseUniform[0] = smoothMouse.x;
+      mouseUniform[1] = smoothMouse.y;
 
       if (!disableRotation) {
-        particles.rotation.x = Math.sin(elapsed * 0.0002) * 0.1;
-        particles.rotation.y = Math.cos(elapsed * 0.0005) * 0.15;
-        particles.rotation.z += 0.01 * speed;
+        particles.rotation.x = Math.sin(time * 0.55) * 0.10;
+        particles.rotation.y = Math.cos(time * 0.42) * 0.14;
+        particles.rotation.z += dt * 0.055 * speed;
       }
 
       renderer.render({ scene: particles, camera });
@@ -281,6 +396,12 @@ export default function Particles({
       window.removeEventListener('resize', resize);
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseleave', handleMouseLeave);
+      window.removeEventListener('pointerdown', onFirstGesture);
+      window.removeEventListener('touchend', onFirstGesture);
+      window.removeEventListener('orientationchange', resetOrientationBase);
+      if (orientationListening) {
+        window.removeEventListener('deviceorientation', handleOrientation, true);
+      }
       cancelAnimationFrame(animationFrameId);
       if (container.contains(gl.canvas)) {
         container.removeChild(gl.canvas);

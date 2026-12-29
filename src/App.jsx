@@ -14,13 +14,13 @@ import Contact from "./components/Contact/Contact";
 import Team from "./components/Team/Team.jsx";
 import Particles from "./components/Particles/Particles";
 
-// Background ambience tuning: a deliberately small particle count keeps the
-// field subtle, and the pixel ratio is capped on small screens so the fixed
+// Background galaxy tuning: a dense starfield fills the gaps between the spiral
+// arms. The count is reduced on phones and the pixel ratio capped so the fixed
 // background canvas stays cheap to render while scrolling.
 function getParticleTuning() {
   const smallScreen = window.innerWidth < 768;
   return {
-    count: smallScreen ? 90 : 200,
+    count: smallScreen ? 2600 : 5600,
     pixelRatio: Math.min(window.devicePixelRatio || 1, smallScreen ? 1.5 : 2),
   };
 }
@@ -56,7 +56,7 @@ function HomePage() {
     <>
       <Hero />
       <HomeAbout />
-      <Gallery />
+      <Gallery statsOnly />
     </>
   );
 }
@@ -86,15 +86,15 @@ function App() {
           particleColors={["#ffffff", "#ff6b00", "#ffffff"]}
           particleCount={particleTuning.count}
           particleSpread={8}
-          speed={0.005}                  /* Nearly static, ultra-calm background motion */
+          speed={0.1}                    /* Slower ambient drift; cursor and device tilt drive the parallax */
           particleBaseSize={60}         /* Small, subtle background dots */
           sizeRandomness={1.5}          /* High variance: small background dots + a few larger ones */
           opacity={0.8}                 /* Moderately dimmed so particles sit subtly behind content */
           cameraDistance={12}           /* Pulls camera closer to make particles look larger */
           moveParticlesOnHover={true}
-          particleHoverFactor={0.07}     /* Mouse only nudges the field slightly */
+          particleHoverFactor={0.18}     /* Depth-layered cursor parallax */
           alphaParticles={false}        /* Solid white/orange circles */
-          disableRotation={false}
+          disableRotation={true}        /* Drift + cursor/tilt parallax only; no rotating near-field streaks */
           pixelRatio={particleTuning.pixelRatio}
         />
       </div>
@@ -110,7 +110,7 @@ function App() {
             path="/gallery"
             element={
               <>
-                <Gallery showMarquee pageMode /> <PastEvents />
+                <Gallery pageMode /> <PastEvents />
               </>
             }
           />

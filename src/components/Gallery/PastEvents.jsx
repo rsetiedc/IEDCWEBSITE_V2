@@ -105,7 +105,6 @@ export default function PastEvents() {
 
 
       <div className="past-events-head">
-        <span className="past-events-tag">Flagship Events</span>
         <h2 id="past-events-title" className="past-events-title">
           Gallery of Past Events
         </h2>
